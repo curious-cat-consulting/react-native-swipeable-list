@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { LeadingSwipeAction } from './LeadingSwipeAction';
@@ -11,7 +12,7 @@ type SwipeActionProps = Readonly<{
   circleSize: number;
   side: SwipeActionSide;
   onActivate: () => void;
-  onCommitChange: (committed: boolean) => void;
+  committedRef: RefObject<boolean>;
 }>;
 
 export function SwipeAction({ side, ...props }: SwipeActionProps) {

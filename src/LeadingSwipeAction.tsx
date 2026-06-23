@@ -1,4 +1,6 @@
+import { useCallback } from 'react';
 import { Pressable as GHPressable } from 'react-native-gesture-handler';
+import type { RefObject } from 'react';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -22,7 +24,7 @@ import {
   POP_SPRING,
   SETTLE_SPRING,
 } from './constants';
-import { impactLightHaptic } from './haptics';
+import { impactLightHaptic, impactMediumHaptic } from './haptics';
 import type { SwipeableRowAction } from './types';
 
 type LeadingSwipeActionProps = Readonly<{
@@ -31,7 +33,7 @@ type LeadingSwipeActionProps = Readonly<{
   rowWidth: SharedValue<number>;
   circleSize: number;
   onActivate: () => void;
-  onCommitChange: (committed: boolean) => void;
+  committedRef: RefObject<boolean>;
 }>;
 
 /** Mirror of TrailingSwipeAction for the leading (share) edge. */
@@ -41,13 +43,21 @@ export function LeadingSwipeAction({
   rowWidth,
   circleSize,
   onActivate,
-  onCommitChange,
+  committedRef,
 }: LeadingSwipeActionProps) {
   const popScale = useSharedValue(1);
   const committed = useSharedValue(0);
   const circleMargin = (ACTION_WIDTH - circleSize) / 2;
   const iconSize = circleSize >= 40 ? 20 : 16;
   const sfSymbol = action.sfSymbol ?? 'square.and.arrow.up';
+
+  const syncCommitState = useCallback(
+    (isCommitted: boolean) => {
+      committedRef.current = isCommitted;
+      if (isCommitted) impactMediumHaptic();
+    },
+    [committedRef]
+  );
 
   useAnimatedReaction(
     () => drag.value,
@@ -61,7 +71,7 @@ export function LeadingSwipeAction({
       const shouldCommit = reveal >= w * COMMIT_FRACTION ? 1 : 0;
       if (shouldCommit !== committed.value) {
         committed.value = shouldCommit;
-        scheduleOnRN(onCommitChange, shouldCommit === 1);
+        scheduleOnRN(syncCommitState, shouldCommit === 1);
       }
     }
   );

@@ -1,13 +1,13 @@
-import { useCallback, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { I18nManager, Pressable, type LayoutChangeEvent } from 'react-native';
 import { Pressable as GHPressable } from 'react-native-gesture-handler';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { CIRCLE_ROW_INSET, CIRCLE_SIZE, MIN_CIRCLE_SIZE } from './constants';
-import { impactLightHaptic, impactMediumHaptic } from './haptics';
+import { impactLightHaptic } from './haptics';
 import { SwipeAction } from './SwipeAction';
-import type { SwipeableRowAction, SwipeableRowProps, SwipeActionSide } from './types';
+import type { SwipeableRowAction, SwipeableRowProps } from './types';
 
 export function SwipeableRow({
   children,
@@ -45,24 +45,6 @@ export function SwipeableRow({
     [close]
   );
 
-  const makeCommitChange = useCallback(
-    (committedRef: MutableRefObject<boolean>) => (isCommitted: boolean) => {
-      committedRef.current = isCommitted;
-      if (isCommitted) impactMediumHaptic();
-    },
-    []
-  );
-
-  const handleTrailingCommitChange = useCallback(
-    (isCommitted: boolean) => makeCommitChange(trailingCommittedRef)(isCommitted),
-    [makeCommitChange]
-  );
-
-  const handleLeadingCommitChange = useCallback(
-    (isCommitted: boolean) => makeCommitChange(leadingCommittedRef)(isCommitted),
-    [makeCommitChange]
-  );
-
   const handleSwipeableWillOpen = useCallback(
     (direction: 'left' | 'right') => {
       // ReanimatedSwipeable reports the swipe direction, not the opened side:
@@ -78,33 +60,40 @@ export function SwipeableRow({
     [close, leadingAction, trailingAction]
   );
 
-  const renderAction = useCallback(
-    (action: SwipeableRowAction | undefined, side: SwipeActionSide, onCommitChange: (v: boolean) => void) =>
-      (_progress: SharedValue<number>, drag: SharedValue<number>) => {
-        if (!action) return null;
-        return (
-          <SwipeAction
-            action={action}
-            drag={drag}
-            rowWidth={rowWidth}
-            circleSize={circleSize}
-            side={side}
-            onActivate={makeActivate(action)}
-            onCommitChange={onCommitChange}
-          />
-        );
-      },
-    [circleSize, makeActivate, rowWidth]
+  const renderTrailingActions = useCallback(
+    (_progress: SharedValue<number>, drag: SharedValue<number>) => {
+      if (!trailingAction) return null;
+      return (
+        <SwipeAction
+          action={trailingAction}
+          drag={drag}
+          rowWidth={rowWidth}
+          circleSize={circleSize}
+          side="trailing"
+          onActivate={makeActivate(trailingAction)}
+          committedRef={trailingCommittedRef}
+        />
+      );
+    },
+    [circleSize, makeActivate, rowWidth, trailingAction]
   );
 
-  const renderTrailingActions = useMemo(
-    () => renderAction(trailingAction, 'trailing', handleTrailingCommitChange),
-    [handleTrailingCommitChange, renderAction, trailingAction]
-  );
-
-  const renderLeadingActions = useMemo(
-    () => renderAction(leadingAction, 'leading', handleLeadingCommitChange),
-    [handleLeadingCommitChange, leadingAction, renderAction]
+  const renderLeadingActions = useCallback(
+    (_progress: SharedValue<number>, drag: SharedValue<number>) => {
+      if (!leadingAction) return null;
+      return (
+        <SwipeAction
+          action={leadingAction}
+          drag={drag}
+          rowWidth={rowWidth}
+          circleSize={circleSize}
+          side="leading"
+          onActivate={makeActivate(leadingAction)}
+          committedRef={leadingCommittedRef}
+        />
+      );
+    },
+    [circleSize, leadingAction, makeActivate, rowWidth]
   );
 
   const handleSwipeStart = useCallback(() => {
