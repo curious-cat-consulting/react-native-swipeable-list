@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 function run(fn: () => void) {
   if (Platform.OS === 'web') return;
-  void fn();
+  fn();
 }
 
 /** Light impact when the action circle pops into view. */

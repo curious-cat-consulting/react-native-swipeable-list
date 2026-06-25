@@ -1,13 +1,18 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { I18nManager, Pressable, type LayoutChangeEvent } from 'react-native';
 import { Pressable as GHPressable } from 'react-native-gesture-handler';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
-import { CIRCLE_ROW_INSET, CIRCLE_SIZE, MIN_CIRCLE_SIZE } from './constants';
-import { impactLightHaptic } from './haptics';
-import { SwipeAction } from './SwipeAction';
+import { SwipeAction } from '../SwipeAction';
+import { useSwipeableListContext } from '../list/SwipeableListContext';
+import { impactLightHaptic } from '../lib/haptics';
+import { row } from './tokens';
 import type { SwipeableRowAction, SwipeableRowProps } from './types';
+
+const MIN_CIRCLE_SIZE = 28;
+/** Minimum gap kept between the circle and the row's top/bottom edges. */
+const CIRCLE_ROW_INSET = 5;
 
 export function SwipeableRow({
   children,
@@ -27,14 +32,24 @@ export function SwipeableRow({
   const [rowHeight, setRowHeight] = useState<number | null>(null);
   const rtl = I18nManager.isRTL;
 
+  // List coordination: null when used standalone, so all of this is a no-op.
+  const list = useSwipeableListContext();
+  const rowKey = useId();
+
   const circleSize =
     rowHeight == null
-      ? CIRCLE_SIZE
-      : Math.min(CIRCLE_SIZE, Math.max(MIN_CIRCLE_SIZE, rowHeight - CIRCLE_ROW_INSET * 2));
+      ? row.minimal.minHeight
+      : Math.min(
+          row.minimal.minHeight,
+          Math.max(MIN_CIRCLE_SIZE, rowHeight - CIRCLE_ROW_INSET * 2)
+        );
 
   const close = useCallback(() => {
     swipeableRef.current?.close();
   }, []);
+
+  // Register this row so siblings can close it when allowMultipleOpen is false.
+  useEffect(() => list?.register({ key: rowKey, close }), [list, rowKey, close]);
 
   const makeActivate = useCallback(
     (action: SwipeableRowAction | undefined) => () => {
@@ -104,6 +119,11 @@ export function SwipeableRow({
     onSwipeStateChange?.(false);
   }, [onSwipeStateChange]);
 
+  const handleOpen = useCallback(() => {
+    list?.onRowOpen(rowKey);
+    onSwipeStateChange?.(false);
+  }, [list, rowKey, onSwipeStateChange]);
+
   const hasRadius = (topRadius ?? 0) > 0 || (bottomRadius ?? 0) > 0;
   const rowPressStyle = ({ pressed }: { pressed: boolean }) => ({
     opacity: pressed ? 0.7 : 1,
@@ -157,7 +177,7 @@ export function SwipeableRow({
       onSwipeableWillOpen={handleSwipeableWillOpen}
       onSwipeableOpenStartDrag={handleSwipeStart}
       onSwipeableCloseStartDrag={handleSwipeStart}
-      onSwipeableOpen={handleSwipeEnd}
+      onSwipeableOpen={handleOpen}
       onSwipeableClose={handleSwipeEnd}
       {...swipeableProps}>
       <GHPressable

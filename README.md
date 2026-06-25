@@ -1,4 +1,4 @@
-# react-native-swipeable-row
+# react-native-swipeable-list
 
 iOS 26 Mail-style swipeable list row for React Native. A floating action circle grows in as the row is dragged, pops at full reveal, and stretches into a pill on a full-swipe commit.
 
@@ -7,7 +7,7 @@ iOS 26 Mail-style swipeable list row for React Native. A floating action circle 
 Link from a sibling app:
 
 ```json
-"react-native-swipeable-row": "file:../react-native-swipeable-row"
+"react-native-swipeable-list": "file:../react-native-swipeable-list"
 ```
 
 Configure Metro to watch the monorepo root:
@@ -22,16 +22,12 @@ config.resolver.nodeModulesPaths = [
 ];
 ```
 
-Add `"react-native-swipeable-row"` to Expo `transpilePackages` in your app config.
+Add `"react-native-swipeable-list"` to Expo `transpilePackages` in your app config.
 
 ## Usage
 
 ```tsx
-import {
-  SwipeableRow,
-  deleteAction,
-  shareAction,
-} from 'react-native-swipeable-row';
+import { SwipeableRow, deleteAction, shareAction } from 'react-native-swipeable-list';
 
 <SwipeableRow
   onPress={() => openItem(item.id)}
@@ -51,10 +47,9 @@ import {
       close();
       shareItem(item);
     },
-  })}
->
+  })}>
   <ItemRow item={item} />
-</SwipeableRow>
+</SwipeableRow>;
 ```
 
 ## API

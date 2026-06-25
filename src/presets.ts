@@ -1,4 +1,4 @@
-import type { SwipeableRowAction } from './types';
+import type { SwipeableRowAction } from './row/types';
 
 type DeleteActionOptions = Readonly<{
   accessibilityLabel: string;

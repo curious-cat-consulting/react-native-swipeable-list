@@ -1,9 +1,9 @@
 import type { RefObject } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
-import { LeadingSwipeAction } from './LeadingSwipeAction';
-import { TrailingSwipeAction } from './TrailingSwipeAction';
-import type { SwipeableRowAction, SwipeActionSide } from './types';
+import { LeadingSwipeAction } from './components/LeadingSwipeAction';
+import { TrailingSwipeAction } from './components/TrailingSwipeAction';
+import type { SwipeableRowAction, SwipeActionSide } from './row/types';
 
 type SwipeActionProps = Readonly<{
   action: SwipeableRowAction;

@@ -23,11 +23,11 @@ import {
   POP_DISTANCE,
   POP_SPRING,
   SETTLE_SPRING,
-} from './constants';
-import { impactLightHaptic, impactMediumHaptic } from './haptics';
-import type { SwipeableRowAction } from './types';
+} from '../constants';
+import { impactLightHaptic, impactMediumHaptic } from '../lib/haptics';
+import type { SwipeableRowAction } from '../row/types';
 
-type TrailingSwipeActionProps = Readonly<{
+type LeadingSwipeActionProps = Readonly<{
   action: SwipeableRowAction;
   drag: SharedValue<number>;
   rowWidth: SharedValue<number>;
@@ -36,22 +36,20 @@ type TrailingSwipeActionProps = Readonly<{
   committedRef: RefObject<boolean>;
 }>;
 
-/**
- * iOS 26 Mail-style trailing action — faithful port from itemized-home RightActionCircle.
- */
-export function TrailingSwipeAction({
+/** Mirror of TrailingSwipeAction for the leading (share) edge. */
+export function LeadingSwipeAction({
   action,
   drag,
   rowWidth,
   circleSize,
   onActivate,
   committedRef,
-}: TrailingSwipeActionProps) {
+}: LeadingSwipeActionProps) {
   const popScale = useSharedValue(1);
   const committed = useSharedValue(0);
   const circleMargin = (ACTION_WIDTH - circleSize) / 2;
   const iconSize = circleSize >= 40 ? 20 : 16;
-  const sfSymbol = action.sfSymbol ?? 'trash';
+  const sfSymbol = action.sfSymbol ?? 'square.and.arrow.up';
 
   const syncCommitState = useCallback(
     (isCommitted: boolean) => {
@@ -62,7 +60,7 @@ export function TrailingSwipeAction({
   );
 
   useAnimatedReaction(
-    () => -drag.value,
+    () => drag.value,
     (reveal, prev) => {
       if (reveal >= POP_DISTANCE && (prev ?? 0) < POP_DISTANCE) {
         popScale.value = withSequence(withSpring(1.12, POP_SPRING), withSpring(1, SETTLE_SPRING));
@@ -81,7 +79,7 @@ export function TrailingSwipeAction({
   const expand = useDerivedValue(() => withSpring(committed.value, EXPAND_SPRING));
 
   const pillStyle = useAnimatedStyle(() => {
-    const reveal = Math.max(0, -drag.value);
+    const reveal = Math.max(0, drag.value);
     const grow = interpolate(reveal, [circleMargin, POP_DISTANCE], [0.35, 1], Extrapolation.CLAMP);
     const stretch = Math.max(0, reveal - ACTION_WIDTH);
     return {
@@ -92,13 +90,13 @@ export function TrailingSwipeAction({
   });
 
   return (
-    <View style={{ width: ACTION_WIDTH, justifyContent: 'center', alignItems: 'flex-end' }}>
+    <View style={{ width: ACTION_WIDTH, justifyContent: 'center', alignItems: 'flex-start' }}>
       <Animated.View
         style={[
           {
             height: circleSize,
             borderRadius: circleSize / 2,
-            marginRight: circleMargin,
+            marginLeft: circleMargin,
             backgroundColor: action.backgroundColor,
           },
           pillStyle,
@@ -107,7 +105,7 @@ export function TrailingSwipeAction({
           accessibilityLabel={action.accessibilityLabel}
           accessibilityRole="button"
           onPress={onActivate}
-          style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' }}>
+          style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-start' }}>
           <View style={{ width: circleSize, justifyContent: 'center', alignItems: 'center' }}>
             {action.icon ?? (
               <ActionIcon sfSymbol={sfSymbol} color={action.iconColor} size={iconSize} />
