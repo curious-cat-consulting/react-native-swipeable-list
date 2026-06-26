@@ -18,7 +18,6 @@ export function SwipeableFlashList<T>({
   trailingAction,
   leadingAction,
   allowMultipleOpen = false,
-  rowBackgroundColor,
   onRowPress,
   renderItem,
   ...flashListProps
@@ -30,13 +29,12 @@ export function SwipeableFlashList<T>({
         <SwipeableRow
           trailingAction={resolveAction(trailingAction, item, index)}
           leadingAction={resolveAction(leadingAction, item, index)}
-          backgroundColor={rowBackgroundColor}
           onPress={onRowPress ? () => onRowPress(item, index) : undefined}>
           {renderItem?.(info)}
         </SwipeableRow>
       );
     },
-    [trailingAction, leadingAction, rowBackgroundColor, onRowPress, renderItem]
+    [trailingAction, leadingAction, onRowPress, renderItem]
   );
 
   return (

@@ -20,20 +20,6 @@ export type SwipeableRowProps = Readonly<{
   trailingAction?: SwipeableRowAction;
   /** Leading edge in LTR (share side); flips automatically in RTL. */
   leadingAction?: SwipeableRowAction;
-  onSwipeStateChange?: (isSwiping: boolean) => void;
-  /**
-   * Background of the sliding row content. Put row backgrounds here (not on a wrapper
-   * around SwipeableRow) so the area revealed behind the swipe shows the screen
-   * background, like iOS Mail.
-   */
-  backgroundColor?: string;
-  /**
-   * Corner radii for the sliding row content (top = both top corners, bottom = both
-   * bottom corners). Use these instead of rounding + clipping a wrapper so the row
-   * keeps its corners while it slides, iOS 26-style.
-   */
-  topRadius?: number;
-  bottomRadius?: number;
 }>;
 
 export type SwipeActionSide = 'trailing' | 'leading';

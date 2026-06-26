@@ -11,16 +11,16 @@ export type SwipeableActionProp<T> =
  * SwipeableFlashList is a drop-in @shopify/flash-list. All FlashList props pass through;
  * the swipe behavior is configured by the props below.
  */
-export type SwipeableFlashListProps<T> = FlashListProps<T> &
-  Readonly<{
-    /** Trailing edge action (delete side in LTR). Static, or resolved per row. */
-    trailingAction?: SwipeableActionProp<T>;
-    /** Leading edge action (share side in LTR). Static, or resolved per row. */
-    leadingAction?: SwipeableActionProp<T>;
-    /** When true, multiple rows can stay open at once. Defaults to false (Mail-style). */
-    allowMultipleOpen?: boolean;
-    /** Background of each sliding row; see SwipeableRow.backgroundColor. */
-    rowBackgroundColor?: string;
-    /** Called when a row is pressed. Mirrors SwipeableRow.onPress. */
-    onRowPress?: (item: T, index: number) => void;
-  }>;
+export interface SwipeableFlashListProps<T> extends FlashListProps<T> {
+  /** Trailing edge action (delete side in LTR). Static, or resolved per row. */
+  trailingAction?: SwipeableActionProp<T>;
+
+  /** Leading edge action (share side in LTR). Static, or resolved per row. */
+  leadingAction?: SwipeableActionProp<T>;
+
+  /** When true, multiple rows can stay open at once. Defaults to false (Mail-style). */
+  allowMultipleOpen?: boolean;
+
+  /** Called when a row is pressed. Mirrors SwipeableRow.onPress. */
+  onRowPress?: (item: T, index: number) => void;
+}

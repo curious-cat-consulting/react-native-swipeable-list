@@ -31,8 +31,6 @@ import { SwipeableRow, deleteAction, shareAction } from 'react-native-swipeable-
 
 <SwipeableRow
   onPress={() => openItem(item.id)}
-  backgroundColor={colors.card}
-  topRadius={10}
   trailingAction={deleteAction({
     accessibilityLabel: 'Delete item',
     destructiveColor: colors.destructive,
@@ -57,7 +55,6 @@ import { SwipeableRow, deleteAction, shareAction } from 'react-native-swipeable-
 - `trailingAction` — trailing edge in LTR (delete side); flips in RTL
 - `leadingAction` — leading edge in LTR (share side); flips in RTL
 - `deleteAction()` / `shareAction()` — preset helpers; pass a custom `SwipeableRowAction` for anything else
-- `backgroundColor`, `topRadius`, `bottomRadius` — applied to sliding row content (iOS Mail-style gap reveal)
 - `onSwipeStateChange` — `(isSwiping: boolean) => void` for guarding row taps mid-swipe
 
 ## Peer dependencies
