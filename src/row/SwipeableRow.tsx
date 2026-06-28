@@ -1,112 +1,283 @@
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
-import { Pressable, type LayoutChangeEvent } from 'react-native';
-import { Pressable as GHPressable } from 'react-native-gesture-handler';
-import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { useSharedValue, type SharedValue } from 'react-native-reanimated';
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+  type SwipeableProps,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { GestureDetector } from 'react-native-gesture-handler';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+} from 'react';
+import { StyleSheet, type LayoutChangeEvent } from 'react-native';
+import Animated, { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
-import { SwipeActionCircle } from '../components/SwipeActionCircle';
-import { useSwipeableListContext } from '../list/SwipeableListContext';
-import { impactLightHaptic } from '../lib/haptics';
-import type { SwipeableRowAction, SwipeableRowProps, SwipeActionSide } from './types';
+import { useSwipeableListContext } from '../context/SwipeableListContext';
+import { SwipeActionProvider } from '../action/SwipeActionContext';
+import { rowMotionTokens } from './tokens';
+import { useCommitHaptic } from '../lib/useCommitHaptic';
+import {
+  createCommitActionRegistry,
+  type RegisterCommitAction,
+  useCommitReleaseGesture,
+} from '../lib/useCommitRelease';
+import type { SwipeableRowHandle } from './types';
 
-export function SwipeableRow({
-  children,
-  onPress,
-  accessibilityLabel,
-  trailingAction,
-  leadingAction,
-}: SwipeableRowProps) {
-  const swipeableRef = useRef<SwipeableMethods>(null);
-  const trailingCommitted = useSharedValue(false);
-  const leadingCommitted = useSharedValue(false);
-  const rowWidth = useSharedValue(0);
+/**
+ * Drives the commit-point haptic for one edge. Rendered (not returning UI)
+ * inside the actions container so it has the live swipe `translation` from
+ * gesture-handler and the resolved action `count`; a hook can't be called from
+ * `withActionContext`'s plain render callback, so it lives in this component.
+ */
+function CommitHaptic({
+  progress,
+  count,
+  committed,
+}: {
+  progress: SharedValue<number>;
+  count: number;
+  committed: SharedValue<boolean>;
+}) {
+  useCommitHaptic(progress, count, committed);
+  return null;
+}
 
-  // List coordination: null when used standalone, so all of this is a no-op.
-  const list = useSwipeableListContext();
-  const rowKey = useId();
+/**
+ * Renders the actions revealed when a row is swiped open. Like gesture-handler's
+ * `renderLeftActions`/`renderRightActions`, but may return an **array** of
+ * actions (one element per action) so the row can stagger them as the row slides
+ * — return a single element for one action. Receives the same
+ * `(progress, translation, methods)` arguments.
+ */
+export type RenderRowActions = (
+  progress: SharedValue<number>,
+  translation: SharedValue<number>,
+  methods: SwipeableMethods
+) => React.ReactNode | React.ReactNode[];
 
-  const close = useCallback(() => {
-    swipeableRef.current?.close();
-  }, []);
-
-  // Register this row so siblings can close it when allowMultipleOpen is false.
-  useEffect(() => list?.register({ key: rowKey, close }), [list, rowKey, close]);
-
-  const makeActivate = useCallback(
-    (action: SwipeableRowAction) => () => {
-      if (action.hapticOnPress !== false) impactLightHaptic();
-      action.onPress(close);
-    },
-    [close]
-  );
-
-  // A full swipe past the commit point fires the action on release. Only one
-  // side can be committed at a time, so direction doesn't matter here.
-  const handleSwipeableWillOpen = useCallback(() => {
-    if (trailingCommitted.get() && trailingAction) {
-      trailingAction.onPress(close);
-    } else if (leadingCommitted.get() && leadingAction) {
-      leadingAction.onPress(close);
-    }
-  }, [close, leadingAction, leadingCommitted, trailingAction, trailingCommitted]);
-
-  const makeRenderAction = useCallback(
-    (action: SwipeableRowAction, side: SwipeActionSide) =>
-      (_progress: SharedValue<number>, drag: SharedValue<number>) => {
-        const committed = side === 'trailing' ? trailingCommitted : leadingCommitted;
-        return (
-          <SwipeActionCircle
-            action={action}
-            drag={drag}
-            rowWidth={rowWidth}
-            side={side}
-            onActivate={makeActivate(action)}
-            committed={committed}
-          />
-        );
-      },
-    [makeActivate, rowWidth, trailingCommitted, leadingCommitted]
-  );
-
-  const renderTrailingActions = useMemo(
-    () => (trailingAction ? makeRenderAction(trailingAction, 'trailing') : undefined),
-    [makeRenderAction, trailingAction]
-  );
-
-  const renderLeadingActions = useMemo(
-    () => (leadingAction ? makeRenderAction(leadingAction, 'leading') : undefined),
-    [makeRenderAction, leadingAction]
-  );
-
-  const handleOpen = useCallback(() => {
-    list?.onRowOpen(rowKey);
-  }, [list, rowKey]);
-
-  const hasSwipeActions = trailingAction != null || leadingAction != null;
-
-  if (!hasSwipeActions) {
-    return (
-      <Pressable accessibilityLabel={accessibilityLabel} onPress={onPress}>
-        {children}
-      </Pressable>
-    );
+/**
+ * Adapt a consumer's action renderer to gesture-handler's renderer prop. We let
+ * consumers return an array of actions (the natural way to list several), then
+ * lay them out in a row and give each one its swipe-animation inputs via
+ * `SwipeActionProvider` — `progress` plus its own `index`/`count` so the
+ * convenience actions (e.g. `SwipeActionCircle`) can scale and stagger with no
+ * wiring from the consumer. A single returned element is treated as one action.
+ */
+function withActionContext(
+  render: RenderRowActions | undefined,
+  edge: 'leading' | 'trailing',
+  // The actions' natural (resting-open) width, owned by the row and measured
+  // from this container's layout. Shared so the edge action can read how far the
+  // row has been overshot past open (`|translation| - openWidth`) and stretch.
+  openWidth: SharedValue<number>,
+  committed: SharedValue<boolean>,
+  registerCommitAction: RegisterCommitAction
+): SwipeableProps['renderRightActions'] | undefined {
+  if (!render) {
+    return undefined;
   }
+  return (progress, translation, methods) => {
+    const result = render(progress, translation, methods);
+    const actions = Array.isArray(result) ? result : [result];
+    const count = actions.length;
+
+    return (
+      <Animated.View
+        style={styles.actions}
+        // Capture the actions' *natural* (unstretched) width so the edge action
+        // can tell resting-open from overshoot. The edge action's pill grows
+        // this container as it stretches, which re-fires layout — so we lock in
+        // the first measurement and ignore the later, stretched ones, else the
+        // measured width would chase the stretch and zero out the overshoot.
+        onLayout={(e: LayoutChangeEvent) => {
+          if (openWidth.value === 0) {
+            openWidth.value = e.nativeEvent.layout.width;
+          }
+        }}>
+        {/* Buzz once when the row is overdragged past this edge's commit point.
+            Lives here so it sees the live swipe `progress` and the action
+            `count`; renders nothing. */}
+        <CommitHaptic progress={progress} count={count} committed={committed} />
+        {actions.map((action, position) => {
+          // Stagger each action by the order it's *revealed*, so they pop in one
+          // after another as the row slides. Array order is on-screen
+          // left-to-right; the trailing edge reveals right-to-left, so its
+          // actions reveal in reverse of their array position.
+          const index = edge === 'trailing' ? count - 1 - position : position;
+          // The action nearest the dragging edge stretches on overshoot. The
+          // trailing edge is pulled from the right, so its edge action is the
+          // rightmost on screen (last in the array); the leading edge is pulled
+          // from the left, so its edge action is the leftmost (first).
+          const isEdgeAction = edge === 'trailing' ? position === count - 1 : position === 0;
+          return (
+            <SwipeActionProvider
+              key={position}
+              progress={progress}
+              translation={translation}
+              openWidth={openWidth}
+              index={index}
+              count={count}
+              isEdgeAction={isEdgeAction}
+              registerCommitAction={isEdgeAction ? registerCommitAction : undefined}
+              // gesture-handler hands us the row's imperative methods; pass its
+              // `close` through so convenience actions can snap the row shut.
+              close={() => methods.close()}>
+              {action}
+            </SwipeActionProvider>
+          );
+        })}
+      </Animated.View>
+    );
+  };
+}
+
+/**
+ * Props for {@link SwipeableRow}. This is a thin wrapper over
+ * `ReanimatedSwipeable`, so every one of its props is forwarded verbatim,
+ * except gesture-handler's left/right action renderers are renamed to the
+ * writing-direction-aware `renderLeadingActions`/`renderTrailingActions` (which
+ * may return an array of actions; see {@link RenderRowActions}). The behavior
+ * layered on top is registration with the surrounding `SwipeableListProvider`
+ * for single-open coordination, plus supplying each action its swipe-animation
+ * context.
+ */
+export type SwipeableRowProps = Omit<SwipeableProps, 'renderLeftActions' | 'renderRightActions'> & {
+  /** Actions revealed by swiping from the leading edge (left in LTR). */
+  renderLeadingActions?: RenderRowActions;
+
+  /** Actions revealed by swiping from the trailing edge (right in LTR). */
+  renderTrailingActions?: RenderRowActions;
+};
+
+function SwipeableRowInner(
+  {
+    onSwipeableWillOpen,
+    renderLeadingActions,
+    renderTrailingActions,
+    simultaneousWithExternalGesture,
+    ...swipeableProps
+  }: SwipeableRowProps,
+  ref: React.Ref<SwipeableRowHandle>
+) {
+  const id = useId();
+  const context = useSwipeableListContext();
+  const methods = useRef<SwipeableMethods>(null);
+
+  // The resting-open width of each edge's actions, measured from layout and
+  // handed to the action context so the edge action can stretch on overshoot.
+  // Separate per edge since the two sides reveal different actions.
+  const leadingOpenWidth = useSharedValue(0);
+  const trailingOpenWidth = useSharedValue(0);
+  const leadingCommitted = useSharedValue(false);
+  const trailingCommitted = useSharedValue(false);
+  const commitActions = useMemo(() => createCommitActionRegistry(), []);
+
+  const registerLeadingCommitAction = useCallback<RegisterCommitAction>(
+    (run) => {
+      return commitActions.register('leading', run);
+    },
+    [commitActions]
+  );
+
+  const registerTrailingCommitAction = useCallback<RegisterCommitAction>(
+    (run) => {
+      return commitActions.register('trailing', run);
+    },
+    [commitActions]
+  );
+
+  const runCommitAction = useCallback(
+    (edge: 'leading' | 'trailing') => {
+      commitActions.run(edge);
+    },
+    [commitActions]
+  );
+
+  const { releaseObserverGesture, simultaneousWithReleaseObserver } = useCommitReleaseGesture({
+    dragOffsetFromLeftEdge: swipeableProps.dragOffsetFromLeftEdge,
+    dragOffsetFromRightEdge: swipeableProps.dragOffsetFromRightEdge,
+    enableTrackpadTwoFingerGesture: swipeableProps.enableTrackpadTwoFingerGesture,
+    enabled: swipeableProps.enabled,
+    hitSlop: swipeableProps.hitSlop,
+    leadingCommitted,
+    runCommitAction,
+    simultaneousWithExternalGesture,
+    trailingCommitted,
+  });
+
+  // Bridge gesture-handler's close onto the library's
+  // handle so the provider can drive this row imperatively.
+  const handle = useMemo<SwipeableRowHandle>(
+    () => ({
+      close: () => methods.current?.close(),
+    }),
+    []
+  );
+
+  // Expose `close` to the parent via ref.
+  useImperativeHandle(ref, () => handle, [handle]);
+
+  // Register with the provider (if any) for the lifetime of the row, so other
+  // rows can close this one. `register` returns its own unregister callback.
+  useEffect(() => context?.register(id, handle), [context, id, handle]);
 
   return (
-    <Swipeable
-      ref={swipeableRef}
-      onSwipeableWillOpen={handleSwipeableWillOpen}
-      onSwipeableOpen={handleOpen}
-      renderRightActions={renderTrailingActions}
-      renderLeftActions={renderLeadingActions}>
-      <GHPressable
-        accessibilityLabel={accessibilityLabel}
-        onPress={onPress}
-        onLayout={(e: LayoutChangeEvent) => {
-          rowWidth.set(e.nativeEvent.layout.width);
-        }}>
-        {children}
-      </GHPressable>
-    </Swipeable>
+    <GestureDetector gesture={releaseObserverGesture}>
+      <ReanimatedSwipeable
+        ref={methods}
+        // iOS 26 Mail-style motion defaults. Listed *before* the spread so any of
+        // these the consumer passes in `swipeableProps` overrides ours.
+        friction={rowMotionTokens.friction}
+        //overshootFriction={rowMotionTokens.overshootFriction}
+        animationOptions={rowMotionTokens.animationOptions}
+        // Map our writing-direction prop names onto gesture-handler's left/right,
+        // wrapping each renderer so the actions it returns receive swipe-animation
+        // context (progress + their index/count) for free.
+        renderLeftActions={withActionContext(
+          renderLeadingActions,
+          'leading',
+          leadingOpenWidth,
+          leadingCommitted,
+          registerLeadingCommitAction
+        )}
+        renderRightActions={withActionContext(
+          renderTrailingActions,
+          'trailing',
+          trailingOpenWidth,
+          trailingCommitted,
+          registerTrailingCommitAction
+        )}
+        simultaneousWithExternalGesture={simultaneousWithReleaseObserver}
+        // We intercept `onSwipeableWillOpen` (destructured out above, so it's not
+        // in the spread below) to layer in provider coordination, then forward to
+        // the caller's handler so their callback still fires.
+        onSwipeableWillOpen={(direction) => {
+          context?.onRowOpen(id); // notify the provider so it can close other rows
+          onSwipeableWillOpen?.(direction); // re-invoke the consumer's handler
+        }}
+        {...swipeableProps}
+      />
+    </GestureDetector>
   );
 }
+
+/**
+ * A minimal swipeable row: a direct wrapper around gesture-handler's
+ * `ReanimatedSwipeable` that also participates in `SwipeableFlashList`'s single-open
+ * coordination when rendered inside one. Used standalone (outside a provider)
+ * it behaves exactly like `ReanimatedSwipeable`.
+ */
+export const SwipeableRow = forwardRef(SwipeableRowInner);
+
+const styles = StyleSheet.create({
+  // Lay the actions out in a row. No clipping: each action stays fully visible
+  // as the swipe reveals it, so a circle can grow in place from a dot to full
+  // size rather than emerging from behind the row's edge.
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+});

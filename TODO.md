@@ -1,2 +1,0 @@
-- [ ] ensure rtl still works
-- [ ] multiple actions per side
