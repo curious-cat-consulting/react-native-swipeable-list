@@ -56,6 +56,12 @@ export type SwipeableFlashListProps<T> = FlashListProps<T> & {
    * can act on the specific item. Omit it to leave rows non-interactive.
    */
   onRowPress?: OnListRowPress<T>;
+
+  /**
+   * iOS Mail/Notes-style open affordance (on by default for each row). Pass to
+   * disable.
+   */
+  noDragHighlight?: boolean;
 };
 
 function SwipeableFlashListInner<T>(
@@ -64,6 +70,7 @@ function SwipeableFlashListInner<T>(
     renderLeadingActions,
     renderTrailingActions,
     onRowPress,
+    noDragHighlight = false,
     renderItem,
     ...flashListProps
   }: SwipeableFlashListProps<T>,
@@ -79,6 +86,7 @@ function SwipeableFlashListInner<T>(
       const content = renderItem?.(info);
       return (
         <SwipeableRow
+          noDragHighlight={noDragHighlight}
           renderLeadingActions={
             renderLeadingActions && ((...args) => renderLeadingActions(info, ...args))
           }
@@ -89,7 +97,7 @@ function SwipeableFlashListInner<T>(
         </SwipeableRow>
       );
     },
-    [renderLeadingActions, renderTrailingActions, onRowPress, renderItem]
+    [noDragHighlight, renderLeadingActions, renderTrailingActions, onRowPress, renderItem]
   );
 
   return (

@@ -28,3 +28,15 @@ export const rowMotionTokens = {
     mass: 1,
   },
 } as const;
+
+/**
+ * Visual defaults for {@link DragHighlight}, the iOS Mail/Notes-style open
+ * affordance (rounded corners + background tint while the row is open).
+ */
+export const dragHighlightTokens = {
+  /** Continuous-corner-ish rounding once the row opens. */
+  radius: 12,
+
+  /** iOS systemGray tint — override per theme in dark mode if needed. */
+  tintColor: 'rgba(120,120,128,0.16)',
+} as const;

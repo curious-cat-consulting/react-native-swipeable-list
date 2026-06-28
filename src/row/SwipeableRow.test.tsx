@@ -75,4 +75,26 @@ describe('SwipeableRow', () => {
 
     expect(closeOther).toHaveBeenCalledTimes(1);
   });
+
+  it('wraps children in DragHighlight by default', async () => {
+    await render(
+      <SwipeableRow>
+        <Text testID="row-content">Item</Text>
+      </SwipeableRow>
+    );
+
+    expect(screen.getByTestId('drag-highlight')).toBeTruthy();
+    expect(screen.getByTestId('row-content')).toBeTruthy();
+  });
+
+  it('skips DragHighlight when noDragHighlight is set', async () => {
+    await render(
+      <SwipeableRow noDragHighlight>
+        <Text testID="row-content">Item</Text>
+      </SwipeableRow>
+    );
+
+    expect(screen.queryByTestId('drag-highlight')).toBeNull();
+    expect(screen.getByTestId('row-content')).toBeTruthy();
+  });
 });

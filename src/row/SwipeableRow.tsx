@@ -13,7 +13,7 @@ import {
   useRef,
 } from 'react';
 import { StyleSheet, type LayoutChangeEvent } from 'react-native';
-import Animated, { useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
 import { useSwipeableListContext } from '../context/SwipeableListContext';
 import { SwipeActionProvider } from '../action/SwipeActionContext';
@@ -24,6 +24,7 @@ import {
   type RegisterCommitAction,
   useCommitReleaseGesture,
 } from '../lib/useCommitRelease';
+import { DragHighlight } from './DragHighlight';
 import type { SwipeableRowHandle } from './types';
 
 /**
@@ -150,14 +151,22 @@ export type SwipeableRowProps = Omit<SwipeableProps, 'renderLeftActions' | 'rend
 
   /** Actions revealed by swiping from the trailing edge (right in LTR). */
   renderTrailingActions?: RenderRowActions;
+
+  /**
+   * iOS Mail/Notes-style open affordance (on by default). Pass to disable.
+   */
+  noDragHighlight?: boolean;
 };
 
 function SwipeableRowInner(
   {
     onSwipeableWillOpen,
+    onSwipeableWillClose,
     renderLeadingActions,
     renderTrailingActions,
     simultaneousWithExternalGesture,
+    noDragHighlight = false,
+    children,
     ...swipeableProps
   }: SwipeableRowProps,
   ref: React.Ref<SwipeableRowHandle>
@@ -165,6 +174,20 @@ function SwipeableRowInner(
   const id = useId();
   const context = useSwipeableListContext();
   const methods = useRef<SwipeableMethods>(null);
+  const openProgress = useSharedValue(0);
+  const isRowOpen = useSharedValue(false);
+  const highlightEnabled = !noDragHighlight;
+  const highlightGestureConfig = useMemo(
+    () =>
+      highlightEnabled
+        ? {
+            progress: openProgress,
+            isRowOpen,
+            spring: rowMotionTokens.animationOptions,
+          }
+        : undefined,
+    [highlightEnabled, isRowOpen, openProgress]
+  );
 
   // The resting-open width of each edge's actions, measured from layout and
   // handed to the action context so the edge action can stretch on overshoot.
@@ -201,12 +224,19 @@ function SwipeableRowInner(
     dragOffsetFromRightEdge: swipeableProps.dragOffsetFromRightEdge,
     enableTrackpadTwoFingerGesture: swipeableProps.enableTrackpadTwoFingerGesture,
     enabled: swipeableProps.enabled,
+    highlight: highlightGestureConfig,
     hitSlop: swipeableProps.hitSlop,
     leadingCommitted,
     runCommitAction,
     simultaneousWithExternalGesture,
     trailingCommitted,
   });
+
+  const rowChildren = highlightEnabled ? (
+    <DragHighlight openProgress={openProgress}>{children}</DragHighlight>
+  ) : (
+    children
+  );
 
   // Bridge gesture-handler's close onto the library's
   // handle so the provider can drive this row imperatively.
@@ -251,15 +281,27 @@ function SwipeableRowInner(
           registerTrailingCommitAction
         )}
         simultaneousWithExternalGesture={simultaneousWithReleaseObserver}
-        // We intercept `onSwipeableWillOpen` (destructured out above, so it's not
-        // in the spread below) to layer in provider coordination, then forward to
-        // the caller's handler so their callback still fires.
+        // We intercept `onSwipeableWillOpen`/`onSwipeableWillClose` (destructured
+        // out above, so they're not in the spread below) for coordination and the
+        // open highlight, then forward to the caller's handlers.
         onSwipeableWillOpen={(direction) => {
           context?.onRowOpen(id); // notify the provider so it can close other rows
+          if (highlightEnabled) {
+            isRowOpen.value = true;
+            openProgress.value = withSpring(1, rowMotionTokens.animationOptions);
+          }
           onSwipeableWillOpen?.(direction); // re-invoke the consumer's handler
         }}
-        {...swipeableProps}
-      />
+        onSwipeableWillClose={(direction) => {
+          if (highlightEnabled) {
+            isRowOpen.value = false;
+            openProgress.value = withSpring(0, rowMotionTokens.animationOptions);
+          }
+          onSwipeableWillClose?.(direction);
+        }}
+        {...swipeableProps}>
+        {rowChildren}
+      </ReanimatedSwipeable>
     </GestureDetector>
   );
 }

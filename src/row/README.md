@@ -63,6 +63,24 @@ instead of snapping like gesture-handler's defaults: `friction` `1.5`,
 </SwipeableRow>
 ```
 
+## Drag highlight
+
+Every row ships with the iOS Mail/Notes open affordance: corners round and the
+background tints on touch, staying visible while the row is open. Pass
+`noDragHighlight` to disable:
+
+```tsx
+<SwipeableRow noDragHighlight>
+  <YourRowContent />
+</SwipeableRow>
+
+<SwipeableFlashList data={items} renderItem={renderItem} />
+```
+
+The wrapper uses `overflow: 'hidden'` so the radius clips content — badges or
+separators that intentionally overflow the row may need to live outside the
+highlighted area.
+
 ## `SwipeableRow`
 
 ```tsx

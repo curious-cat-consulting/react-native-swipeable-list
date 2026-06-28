@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import type { SwipeableProps } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import type { SharedValue } from 'react-native-reanimated';
+import { withSpring, type SharedValue, type WithSpringConfig } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 export type CommitEdge = 'leading' | 'trailing';
@@ -88,6 +88,12 @@ type UseCommitReleaseGestureArgs = Pick<
   leadingCommitted: SharedValue<boolean>;
   trailingCommitted: SharedValue<boolean>;
   runCommitAction: (edge: CommitEdge) => void;
+  /** When set, springs in on pan activation and out on finalize unless the row is open. */
+  highlight?: {
+    progress: SharedValue<number>;
+    isRowOpen: SharedValue<boolean>;
+    spring: WithSpringConfig;
+  };
 };
 
 /**
@@ -104,6 +110,7 @@ export function useCommitReleaseGesture({
   runCommitAction,
   simultaneousWithExternalGesture,
   trailingCommitted,
+  highlight,
 }: UseCommitReleaseGestureArgs) {
   const releaseObserverGesture = useMemo(
     () =>
@@ -112,6 +119,12 @@ export function useCommitReleaseGesture({
         .hitSlop(hitSlop)
         .enableTrackpadTwoFingerGesture(enableTrackpadTwoFingerGesture ?? false)
         .activeOffsetX([-(dragOffsetFromRightEdge ?? 10), dragOffsetFromLeftEdge ?? 10])
+        .onBegin(() => {
+          'worklet';
+          if (highlight) {
+            highlight.progress.value = withSpring(1, highlight.spring);
+          }
+        })
         .onEnd(() => {
           'worklet';
           const edge = takeCommittedEdge(leadingCommitted, trailingCommitted);
@@ -122,12 +135,16 @@ export function useCommitReleaseGesture({
         .onFinalize(() => {
           'worklet';
           resetCommittedEdges(leadingCommitted, trailingCommitted);
+          if (highlight && !highlight.isRowOpen.value) {
+            highlight.progress.value = withSpring(0, highlight.spring);
+          }
         }),
     [
       dragOffsetFromLeftEdge,
       dragOffsetFromRightEdge,
       enableTrackpadTwoFingerGesture,
       enabled,
+      highlight,
       hitSlop,
       leadingCommitted,
       runCommitAction,

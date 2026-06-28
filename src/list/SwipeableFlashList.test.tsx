@@ -104,4 +104,27 @@ describe('SwipeableFlashList', () => {
 
     expect(__swipeableCloseMocks[1]).not.toHaveBeenCalled();
   });
+
+  it('enables drag highlight on each SwipeableRow by default', async () => {
+    await render(
+      <SwipeableFlashList
+        {...listProps}
+        renderItem={({ item }) => <Text testID={`item-${item.id}`}>{item.title}</Text>}
+      />
+    );
+
+    expect(screen.getAllByTestId('drag-highlight')).toHaveLength(items.length);
+  });
+
+  it('forwards noDragHighlight to each SwipeableRow', async () => {
+    await render(
+      <SwipeableFlashList
+        noDragHighlight
+        {...listProps}
+        renderItem={({ item }) => <Text testID={`item-${item.id}`}>{item.title}</Text>}
+      />
+    );
+
+    expect(screen.queryByTestId('drag-highlight')).toBeNull();
+  });
 });
