@@ -13,28 +13,34 @@ because the logic is gesture/haptic plumbing, not row coordination.
 
 The feature splits cleanly into "buzz" and "fire," one hook each:
 
-- **`useCommitHaptic`** — the haptic + the commit *latch*. Watches the swipe
+- **`useCommitHaptic`** — the haptic + the commit _latch_. Watches the swipe
   `progress` and, the moment the row crosses the commit point, fires a medium
   haptic ("let go now and it fires"); on the way back under the line it fires a
   lighter reset haptic ("won't fire now"). It also writes the current committed
   state into a shared value so the release half can read it.
-- **`useCommitRelease`** — the *fire*. Builds the pan gesture that observes the
+- **`useCommitRelease`** — the _fire_. Builds the pan gesture that observes the
   finger lifting, and on release checks the latch: if the row was committed, it
   runs that edge's action.
 
 ## Why a separate release-observer gesture
 
 `ReanimatedSwipeable`'s own pan gesture is internal — it gives us no release
-callback that says *whether the commit threshold was crossed*. Its
+callback that says _whether the commit threshold was crossed_. Its
 `onSwipeable*` callbacks only fire when the row settles open and carry just the
 swipe direction.
 
-So we run our **own** `Gesture.Pan()` alongside the library's, composed via
-`simultaneousWithExternalGesture` so neither cancels the other. The library's pan
-keeps animating the row; ours only watches for the release `onEnd` and reads the
-latch. `SwipeableRow` wraps the swipeable in a `GestureDetector` for this
-observer and merges any consumer-supplied `simultaneousWithExternalGesture` in
-alongside it (`mergeSimultaneousGestures`).
+So we run our **own** pan (built with gesture-handler v3's `usePanGesture`)
+alongside the library's, composed via `simultaneousWith` so neither cancels the
+other. The library's pan keeps animating the row; ours only watches for the
+release (`onDeactivate`) and reads the latch. `SwipeableRow` wraps the swipeable
+in a `GestureDetector` for this observer and merges any consumer-supplied
+`simultaneousWith` in alongside it (`mergeSimultaneousGestures`).
+
+The observer **must** be a v3 gesture (`usePanGesture`), not the legacy
+`Gesture.Pan()` builder: v3's `ReanimatedSwipeable` runs `simultaneousWith`
+gestures through relation utils that read `gestureRelations` — a field legacy
+gestures lack, which otherwise throws
+`Cannot read property 'simultaneousHandlers' of undefined`.
 
 ## The latch handoff (UI thread ↔ JS thread)
 
@@ -43,7 +49,7 @@ Commit state crosses two threads:
 1. `useCommitHaptic`'s `useAnimatedReaction` runs on the **UI thread** and writes
    `committed` into a `SharedValue<boolean>` per edge (`leadingCommitted` /
    `trailingCommitted`).
-2. On release, the observer's `onEnd` worklet (also UI thread) calls
+2. On release, the observer's `onDeactivate` worklet (also UI thread) calls
    `takeCommittedEdge`, which reads those latches, returns the committed edge, and
    **clears it** — so one release can only ever fire one action.
 3. If an edge was taken, it hops to JS with `scheduleOnRN(runCommitAction, edge)`

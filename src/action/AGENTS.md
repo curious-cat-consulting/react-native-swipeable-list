@@ -69,13 +69,15 @@ stagger.
 - **Animated styles are worklets.** Read context values inside `useAnimatedStyle`;
   the captured `index`/`count` are plain numbers and `progress` is a shared value.
 - **`icon` keeps `expo-symbols` off the consumer's API.** The `icon` prop is
-  typed `string | (({ tintColor, size }) => ReactNode)` — deliberately `string`,
-  **not** `SymbolViewProps['name']`, so no `expo-symbols` type leaks into the
-  public surface. The component renders the string case with `SymbolView`
-  (casting `icon as SymbolViewProps['name']` at that one call site) and renders
-  the function case directly. Consumers who pass a render function depend on
-  `expo-symbols` nowhere; only this library does, and only for the string path.
-  Don't re-narrow the public `icon` string type to an `expo-symbols` type.
+  typed `SwipeActionIconName | (({ tintColor, size }) => ReactNode)` where
+  `SwipeActionIconName` is `string | { ios?: string; android?: string; web?: string }`
+  — deliberately plain strings, **not** `SymbolViewProps['name']`, so no
+  `expo-symbols` type leaks into the public surface. The component renders symbol
+  names with `SymbolView` (casting `icon as SymbolViewProps['name']` at that one
+  call site) and renders the function case directly. Consumers who pass a render
+  function depend on `expo-symbols` nowhere; only this library does, and only for
+  the symbol-name path. Don't re-narrow the public icon type to an `expo-symbols`
+  type.
 
 ## When changing this folder
 

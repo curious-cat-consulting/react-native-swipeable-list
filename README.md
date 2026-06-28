@@ -94,11 +94,11 @@ import { SwipeableFlashList, SwipeActionCircle } from 'react-native-swipeable-li
 />;
 ```
 
-`icon` accepts either an **SF Symbol name** (a string, rendered via
-[`expo-symbols`](https://docs.expo.dev/versions/latest/sdk/symbols/) — iOS only)
-or a **render function** `({ tintColor, size }) => ReactNode` for a custom /
-cross-platform icon. Passing a render function means your app doesn't depend on
-`expo-symbols` at all:
+`icon` accepts an **SF Symbol name** (a string), a **platform map**
+(`{ ios: 'square.and.arrow.up', android: 'share' }` for cross-platform rendering
+via [`expo-symbols`](https://docs.expo.dev/versions/latest/sdk/symbols/)), or a
+**render function** `({ tintColor, size }) => ReactNode` for a custom icon.
+Passing a render function means your app doesn't depend on `expo-symbols` at all:
 
 ```tsx
 import { Ionicons } from '@expo/vector-icons';

@@ -2,6 +2,22 @@ jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock
 
 require('react-native-gesture-handler/jestSetup');
 
+// GH 3.x requires GestureHandlerRootView for GestureDetector; pass children through in tests.
+jest.mock('react-native-gesture-handler', () => {
+  const actual = jest.requireActual('react-native-gesture-handler');
+  const { Pressable } = require('react-native');
+  return {
+    ...actual,
+    GestureDetector: ({ children }) => children,
+    // GH 3.x's real `usePanGesture` reaches into reanimated internals
+    // (`useHandler`, `isSharedValue`, …) that the reanimated mock doesn't
+    // provide. These unit tests only assert rendering/wiring, not the native
+    // gesture, so return a lightweight stub gesture object.
+    usePanGesture: (config) => ({ __isStubGesture: true, config }),
+    Pressable,
+  };
+});
+
 jest.mock('@shopify/flash-list', () => {
   const React = require('react');
   const { FlatList } = require('react-native');

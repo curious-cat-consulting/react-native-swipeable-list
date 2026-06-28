@@ -20,7 +20,7 @@ export type { SwipeableRowProps, RenderRowActions } from './row/SwipeableRow';
 
 // Actions
 export { SwipeActionCircle } from './action/SwipeActionCircle';
-export type { SwipeActionCircleProps } from './action/SwipeActionCircle';
+export type { SwipeActionCircleProps, SwipeActionIconName } from './action/SwipeActionCircle';
 
 // Coordination (for advanced / standalone use)
 export { SwipeableListProvider, useSwipeableListContext } from './context/SwipeableListContext';

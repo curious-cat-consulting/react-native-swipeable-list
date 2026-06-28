@@ -11,7 +11,7 @@ from `src/index.ts`.
 - `useCommitHaptic.ts`: `isCommitted` (pure worklet: is `progress` past the
   commit point for a given action `count`?) and `useCommitHaptic` (the
   `useAnimatedReaction` that fires the haptics and writes the commit latch).
-- `useCommitRelease.ts`: everything for the *fire* half — the commit-action
+- `useCommitRelease.ts`: everything for the _fire_ half — the commit-action
   registry, the latch worklets, the simultaneous-gesture merge, and the
   `useCommitReleaseGesture` hook that builds the release-observer pan.
 - `tokens.ts`: `commitTokens` — the commit-point `threshold`. Owned here so the
@@ -28,13 +28,14 @@ Two hooks, one per half of the feature, communicating through a per-edge
    every run it writes the boolean into `committedValue`. Edge-triggered so a
    finger hovering at the threshold can't machine-gun the haptic. `wasCommitted`
    is `null` on first run, so neither edge fires on mount.
-2. **Fire (`useCommitReleaseGesture`).** Builds a `Gesture.Pan()` that runs
-   *simultaneously* with the swipeable's own pan (the row passes it via
-   `simultaneousWithExternalGesture` and wraps the swipeable in a
-   `GestureDetector`). Its `onEnd` worklet calls `takeCommittedEdge`, which reads
-   the two latches, returns the committed edge, and clears it; if an edge came
-   back, it `scheduleOnRN(runCommitAction, edge)` to run the action on JS.
-   `onFinalize` calls `resetCommittedEdges` to disarm both latches.
+2. **Fire (`useCommitReleaseGesture`).** Builds a pan with gesture-handler v3's
+   `usePanGesture` hook that runs _simultaneously_ with the swipeable's own pan
+   (the row passes it via `simultaneousWith` and wraps the swipeable in a
+   `GestureDetector`). Its `onDeactivate` worklet calls `takeCommittedEdge`, which
+   reads the two latches, returns the committed edge, and clears it; if an edge
+   came back, it `scheduleOnRN(runCommitAction, edge)` to run the action on JS.
+   `onFinalize` calls `resetCommittedEdges` to disarm both latches. (Must be a v3
+   gesture, not the legacy `Gesture.Pan()` builder — see `README.md`.)
 
 The action's actual `onPress` is reached through the **commit-action registry**:
 the edge `SwipeActionCircle` registers its run-callback (via `registerCommitAction`
@@ -51,7 +52,7 @@ wrapper; the row just wires these hooks in.
 
 ## Invariants & conventions (please preserve)
 
-- **One release fires at most one action.** `takeCommittedEdge` *clears* the
+- **One release fires at most one action.** `takeCommittedEdge` _clears_ the
   latch it reads, and checks leading before trailing. Don't change it to read
   without clearing, or to fire both edges — a single gesture commits one edge.
 - **Both latches reset on `onFinalize`.** A cancelled or non-committing gesture
@@ -66,10 +67,10 @@ wrapper; the row just wires these hooks in.
   `takeCommittedEdge`, and `resetCommittedEdges` run on the UI thread (marked
   `'worklet'`). The actual `onPress` is plain JS — always reach it via
   `scheduleOnRN`, never call it directly from a worklet.
-- **The observer must run *simultaneously*, never instead.** It only watches;
+- **The observer must run _simultaneously_, never instead.** It only watches;
   the library's pan still drives the row. Compose with `mergeSimultaneousGestures`
-  so a consumer's own `simultaneousWithExternalGesture` is preserved alongside the
-  observer, not dropped.
+  so a consumer's own `simultaneousWith` is preserved alongside the observer, not
+  dropped.
 - **Edge-trigger the haptics.** Buzz only on the `false→true` / `true→false`
   crossings (guarding `wasCommitted === false` / `=== true`), never while held.
 - **`isCommitted` stays pure.** No shared-value reads inside it — it takes plain
@@ -87,5 +88,5 @@ wrapper; the row just wires these hooks in.
   `README.md` together.
 - Keep the pure pieces (`isCommitted`, `takeCommittedEdge`, `resetCommittedEdges`,
   the registry, `mergeSimultaneousGestures`) unit-testable in isolation — the
-  `useAnimatedReaction` / `Gesture.Pan` bodies themselves aren't, so decisions
+  `useAnimatedReaction` / `usePanGesture` bodies themselves aren't, so decisions
   belong in the extracted helpers.

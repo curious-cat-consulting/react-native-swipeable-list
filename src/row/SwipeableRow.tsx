@@ -164,7 +164,7 @@ function SwipeableRowInner(
     onSwipeableWillClose,
     renderLeadingActions,
     renderTrailingActions,
-    simultaneousWithExternalGesture,
+    simultaneousWith,
     noDragHighlight = false,
     children,
     ...swipeableProps
@@ -220,15 +220,19 @@ function SwipeableRowInner(
   );
 
   const { releaseObserverGesture, simultaneousWithReleaseObserver } = useCommitReleaseGesture({
-    dragOffsetFromLeftEdge: swipeableProps.dragOffsetFromLeftEdge,
-    dragOffsetFromRightEdge: swipeableProps.dragOffsetFromRightEdge,
-    enableTrackpadTwoFingerGesture: swipeableProps.enableTrackpadTwoFingerGesture,
-    enabled: swipeableProps.enabled,
+    // gesture-handler v3 allows these as `SharedValue`s on the swipeable, but the
+    // observer only mirrors plain values for its activation threshold; the row
+    // doesn't drive them with shared values, so read them as plain.
+    dragOffsetFromLeft: swipeableProps.dragOffsetFromLeft as number | undefined,
+    dragOffsetFromRight: swipeableProps.dragOffsetFromRight as number | undefined,
+    enableTrackpadTwoFingerGesture: swipeableProps.enableTrackpadTwoFingerGesture as
+      | boolean
+      | undefined,
+    enabled: swipeableProps.enabled as boolean | undefined,
     highlight: highlightGestureConfig,
-    hitSlop: swipeableProps.hitSlop,
     leadingCommitted,
     runCommitAction,
-    simultaneousWithExternalGesture,
+    simultaneousWith,
     trailingCommitted,
   });
 
@@ -280,7 +284,7 @@ function SwipeableRowInner(
           trailingCommitted,
           registerTrailingCommitAction
         )}
-        simultaneousWithExternalGesture={simultaneousWithReleaseObserver}
+        simultaneousWith={simultaneousWithReleaseObserver}
         // We intercept `onSwipeableWillOpen`/`onSwipeableWillClose` (destructured
         // out above, so they're not in the spread below) for coordination and the
         // open highlight, then forward to the caller's handlers.

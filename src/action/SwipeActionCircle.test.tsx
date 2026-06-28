@@ -80,6 +80,18 @@ describe('SwipeActionCircle', () => {
     expectSymbol('trash.fill');
   });
 
+  it('renders a platform icon map via expo-symbols', async () => {
+    await render(
+      <SwipeActionCircle
+        icon={{ ios: 'square.and.arrow.up', android: 'share' }}
+        label="Share"
+        onPress={jest.fn()}
+      />
+    );
+    // expo-symbols resolves the platform map at render time (iOS name under jest).
+    expectSymbol('square.and.arrow.up');
+  });
+
   it('renders a function icon and passes it the tint color and symbol size', async () => {
     const icon = jest.fn(({ tintColor, size }: { tintColor: unknown; size: number }) => (
       <Text testID="custom-icon">{`${String(tintColor)}:${size}`}</Text>

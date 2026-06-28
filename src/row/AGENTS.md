@@ -3,7 +3,7 @@
 This folder owns the **row primitive** of the swipeable list: a wrapper around
 gesture-handler's `ReanimatedSwipeable` that opts into the cross-row coordination
 layer in `src/context` and wires in the commit-on-release behavior from
-`src/lib`. Keep the *prop surface* thin (see invariants); the behavior it layers
+`src/lib`. Keep the _prop surface_ thin (see invariants); the behavior it layers
 on is coordination plus commit-on-release, and nothing else.
 
 ## Files
@@ -55,9 +55,8 @@ The row also drives the **pull-to-commit** feature, delegating the logic to
   `SwipeActionProvider` (only the `isEdgeAction` slot gets it).
 - `useCommitReleaseGesture` builds a second pan that observes release. The row
   wraps the `ReanimatedSwipeable` in a `GestureDetector` for it and feeds it back
-  as the swipeable's `simultaneousWithExternalGesture` so both pans run at once.
-  A consumer's own `simultaneousWithExternalGesture` is destructured out and
-  merged in, not dropped.
+  as the swipeable's `simultaneousWith` so both pans run at once. A consumer's own
+  `simultaneousWith` is destructured out and merged in, not dropped.
 
 On a committed release the observer runs the edge action's registered callback
 (its `onPress` + close), exactly as a tap would. See `../lib` for the latch
@@ -68,7 +67,7 @@ handoff and why a second gesture is required.
 - **The prop surface stays thin.** `SwipeableRowProps` is `SwipeableProps` with
   only the left/right → leading/trailing action-renderer rename; every other prop
   is forwarded as-is. The behavior we layer on (coordination, commit-on-release)
-  is internal — don't grow a bespoke *prop* surface beyond that rename.
+  is internal — don't grow a bespoke _prop_ surface beyond that rename.
 - **Motion defaults are defaults, not a new prop surface.** `rowMotionTokens`
   (`friction`/`overshootFriction`/`animationOptions`) are passed to
   `ReanimatedSwipeable` _before_ the `{...swipeableProps}` spread, so a consumer
@@ -81,12 +80,13 @@ handoff and why a second gesture is required.
 - **`onSwipeableWillOpen` is intercepted, not replaced.** It's destructured out
   of the spread so our handler wins, but we always re-invoke the caller's
   `onSwipeableWillOpen?.(direction)` afterward. Keep both calls, in that order.
-- **`simultaneousWithExternalGesture` is intercepted, not replaced.** It's
-  destructured out of the spread and merged (via `mergeSimultaneousGestures`) with
-  the commit-release observer pan, so the consumer's gesture still composes. Keep
-  the merge; never pass only the observer and silently drop the consumer's.
-- **Commit-on-release logic lives in `src/lib`.** This file owns the *state* (the
-  per-edge latches and the commit-action registry) and *wires* the hooks in; the
+- **`simultaneousWith` is intercepted, not replaced.** It's destructured out of
+  the spread and merged (via `mergeSimultaneousGestures`) with the commit-release
+  observer pan, so the consumer's gesture still composes. Keep the merge; never
+  pass only the observer and silently drop the consumer's. (Renamed from
+  `simultaneousWithExternalGesture` in gesture-handler v3.)
+- **Commit-on-release logic lives in `src/lib`.** This file owns the _state_ (the
+  per-edge latches and the commit-action registry) and _wires_ the hooks in; the
   haptic/latch/gesture mechanics belong in `../lib`. Only the edge action
   (`isEdgeAction`) gets a `registerCommitAction`. Don't reimplement the latch or
   the observer pan here.

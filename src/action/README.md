@@ -35,8 +35,10 @@ This works identically from `SwipeableFlashList`'s `renderTrailingActions` /
 `icon` takes either form:
 
 - **A string** — an SF Symbol name (e.g. `'trash.fill'`), rendered via
-  [`expo-symbols`](https://docs.expo.dev/versions/latest/sdk/symbols/). iOS only;
-  SF Symbols don't exist on Android/web.
+  [`expo-symbols`](https://docs.expo.dev/versions/latest/sdk/symbols/) on iOS.
+- **A platform map** — `{ ios: 'square.and.arrow.up', android: 'share' }` for
+  cross-platform symbol rendering via `expo-symbols` (SF Symbols on iOS, Material
+  Symbols on Android/web).
 - **A render function** — `({ tintColor, size }) => ReactNode`, for full control
   over the icon. Use this to supply a cross-platform icon (e.g. a vector icon)
   **without your app depending on `expo-symbols`**:
@@ -103,7 +105,7 @@ action does this; inner actions only ever fire on tap.
 
 | Prop         | Default     | Description                                                                                 |
 | ------------ | ----------- | ------------------------------------------------------------------------------------------- |
-| `icon`       | —           | SF Symbol name (string) or `({ tintColor, size }) => ReactNode` render function (required). |
+| `icon`       | —           | SF Symbol name (string), platform map (`{ ios, android, web? }`), or `({ tintColor, size }) => ReactNode` (required). |
 | `onPress`    | —           | Called when the circle is tapped (required).                                                |
 | `noClose`    | `false`     | Set to leave the row open after `onPress` (default closes it). No effect standalone.        |
 | `noHaptic`   | `false`     | Set to suppress the tap haptic (default fires a light one).                                 |

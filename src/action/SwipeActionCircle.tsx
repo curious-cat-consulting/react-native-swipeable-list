@@ -10,6 +10,26 @@ import { circleTokens } from './tokens';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
+ * SF Symbol / Material Symbol name(s) passed to `expo-symbols`. Use a string for
+ * a single name (iOS SF Symbol), or a platform map for cross-platform rendering
+ * (e.g. `{ ios: 'square.and.arrow.up', android: 'share' }`).
+ */
+export type SwipeActionIconName =
+  | string
+  | { ios?: string; android?: string; web?: string };
+
+function isSymbolIcon(
+  icon: SwipeActionIconName | ((props: { tintColor: ColorValue; size: number }) => ReactNode)
+): icon is SwipeActionIconName {
+  return (
+    typeof icon === 'string' ||
+    (typeof icon === 'object' &&
+      icon !== null &&
+      ('ios' in icon || 'android' in icon || 'web' in icon))
+  );
+}
+
+/**
  * Extra width (in points) the edge action's pill takes on past its circle when
  * the row is overshot past open. `|translation| - openWidth` is how far the row
  * has been dragged past resting-open, and `stretchFollow` scales how closely the
@@ -40,12 +60,13 @@ function overshootStretch(action: SwipeActionContextValue): number {
 export type SwipeActionCircleProps = {
   /**
    * Icon shown in the circle. Pass an SF Symbol name as a string (e.g.
-   * `'trash.fill'`, `'archivebox.fill'`) to render it via `expo-symbols`, or a
-   * render function for full control over the icon — `({ tintColor, size }) =>
-   * <YourIcon color={tintColor} size={size} />` — which lets callers supply a
-   * cross-platform icon without depending on `expo-symbols`.
+   * `'trash.fill'`), a platform map (e.g.
+   * `{ ios: 'square.and.arrow.up', android: 'share' }`) for cross-platform
+   * `expo-symbols` rendering, or a render function for full control —
+   * `({ tintColor, size }) => <YourIcon color={tintColor} size={size} />` —
+   * which lets callers supply a custom icon without depending on `expo-symbols`.
    */
-  icon: string | ((props: { tintColor: ColorValue; size: number }) => ReactNode);
+  icon: SwipeActionIconName | ((props: { tintColor: ColorValue; size: number }) => ReactNode);
 
   /** Called when the circle is tapped. */
   onPress: () => void;
@@ -205,7 +226,7 @@ export function SwipeActionCircle({
         accessibilityLabel={label}
         onPress={handlePress}
         style={[styles.circle, { backgroundColor: color }, pillStyle]}>
-        {typeof icon === 'string' ? (
+        {isSymbolIcon(icon) ? (
           <SymbolView
             name={icon as SymbolViewProps['name']}
             tintColor={tintColor}

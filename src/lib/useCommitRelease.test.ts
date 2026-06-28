@@ -79,9 +79,16 @@ describe('commit-release helpers', () => {
   });
 
   it('merges the release observer with consumer simultaneous gestures', () => {
-    const observer = { name: 'observer' };
-    const consumerA = { name: 'a' };
-    const consumerB = { name: 'b' };
+    // `mergeSimultaneousGestures` only rearranges its arguments into an array, so
+    // sentinel objects stand in for real gesture instances; cast through the
+    // function's own parameter types rather than construct heavy gesture mocks.
+    type Observer = Parameters<typeof mergeSimultaneousGestures>[0];
+    type Simultaneous = NonNullable<Parameters<typeof mergeSimultaneousGestures>[1]>;
+    // A single gesture — the non-array member of the `simultaneousWith` union.
+    type Gesture = Exclude<Simultaneous, readonly unknown[]>;
+    const observer = { name: 'observer' } as unknown as Observer;
+    const consumerA = { name: 'a' } as unknown as Gesture;
+    const consumerB = { name: 'b' } as unknown as Gesture;
 
     expect(mergeSimultaneousGestures(observer, undefined)).toBe(observer);
     expect(mergeSimultaneousGestures(observer, consumerA)).toEqual([observer, consumerA]);

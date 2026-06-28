@@ -43,9 +43,9 @@ point is `commitTokens.threshold` in [`../lib/tokens.ts`](../lib/tokens.ts) (an
 overshoot past open, default `0.85`).
 
 Under the hood the row runs a second pan gesture _alongside_ gesture-handler's
-own — composed via `simultaneousWithExternalGesture`, so it observes the release
-without stopping the row from animating. Any `simultaneousWithExternalGesture`
-you pass is merged in, not overridden. The haptic + latch logic and the
+own — composed via `simultaneousWith`, so it observes the release without
+stopping the row from animating. Any `simultaneousWith` you pass is merged in,
+not overridden. The haptic + latch logic and the
 release-observer gesture live in [`../lib`](../lib/README.md); this folder just
 wires them in.
 
