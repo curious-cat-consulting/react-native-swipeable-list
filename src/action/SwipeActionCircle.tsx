@@ -14,9 +14,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
  * a single name (iOS SF Symbol), or a platform map for cross-platform rendering
  * (e.g. `{ ios: 'square.and.arrow.up', android: 'share' }`).
  */
-export type SwipeActionIconName =
-  | string
-  | { ios?: string; android?: string; web?: string };
+export type SwipeActionIconName = string | { ios?: string; android?: string; web?: string };
 
 function isSymbolIcon(
   icon: SwipeActionIconName | ((props: { tintColor: ColorValue; size: number }) => ReactNode)

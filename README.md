@@ -6,10 +6,14 @@ that gives you iOS Mail-style "only one row open at a time" behavior for free.
 
 ## Install
 
-Peer dependencies (install the ones your app doesn't already have):
+```bash
+npx expo install @curious-cat-consulting/react-native-swipeable-list
+```
+
+Then add the peer dependencies your app doesn't already have:
 
 ```bash
-yarn add @shopify/flash-list react-native-gesture-handler react-native-reanimated
+npx expo install @shopify/flash-list react-native-gesture-handler react-native-reanimated
 ```
 
 This library also expects `react`, `react-native`, and `react-native-worklets` at
@@ -22,7 +26,7 @@ for you — just pass `renderTrailingActions` (and/or `renderLeadingActions`):
 
 ```tsx
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SwipeableFlashList } from 'react-native-swipeable-list';
+import { SwipeableFlashList } from '@curious-cat-consulting/react-native-swipeable-list';
 
 type Item = { id: string; title: string };
 
@@ -76,7 +80,7 @@ Instead of hand-rolling the revealed buttons, drop in `SwipeActionCircle` — a
 staggers into place as the row opens (no animation wiring needed):
 
 ```tsx
-import { SwipeableFlashList, SwipeActionCircle } from 'react-native-swipeable-list';
+import { SwipeableFlashList, SwipeActionCircle } from '@curious-cat-consulting/react-native-swipeable-list';
 
 <SwipeableFlashList
   data={items}
@@ -156,7 +160,7 @@ unchanged.
 
 ```tsx
 import { useRef } from 'react';
-import { SwipeableRow, type SwipeableRowHandle } from 'react-native-swipeable-list';
+import { SwipeableRow, type SwipeableRowHandle } from '@curious-cat-consulting/react-native-swipeable-list';
 
 const rowRef = useRef<SwipeableRowHandle>(null);
 rowRef.current?.close();
